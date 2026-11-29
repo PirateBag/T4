@@ -86,6 +86,12 @@ const ItemQuery = () => {
         setSelectedRow(null);
     };
 
+    const showLog = (label, rows)  => {
+        console.log( label + JSON.stringify(rows) );
+        setMessage( JSON.stringify( rows, null, 2  ) );
+    }
+
+
     return (
         <div>
             <ErrorMessage message={message}/>
@@ -107,11 +113,12 @@ const ItemQuery = () => {
                 handleDelete={enableButton}
                 handleClear={enableButton}
                 handleReturn={enableButton}
+
             />
 
             <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
-
             <Grid size={{xs: 12}} container spacing={2}>
+                <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", queryParameters)}>Log</Button>
                 <Grid size="auto">
                     <ItemMasterButton parameters={queryParameters} messageSetter={setMessage}/>
                 </Grid>
@@ -122,7 +129,7 @@ const ItemQuery = () => {
                     <PlanningButton/>
                 </Grid>
             </Grid>
-
+            <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
 
             <Box sx={{height: 400, width: '100%', mb: 10}}>
                 <DataGridHelper
@@ -141,7 +148,8 @@ const ItemQuery = () => {
                                     <Button variant="outlined" onClick={transitionToOrders} disabled={!selectedRow}>Orders</Button>
                                     <Button variant="outlined" onClick={transitionToAdjustment} disabled={!selectedRow}>Adjustment</Button>
                                     <Button variant="outlined" sx={{ mr: 1 }} onClick={addItemToQueryResults}>New Item</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRowFromQueryResults} disabled={!selectedRow || selectedRow.id <= 100000}>Cancel Insert</Button>
+                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRowFromQueryResults} disabled={!selectedRow || selectedRow.id <= 100000}>Cancel Insert</Button><Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", components)}
+                                        >Log</Button>
                                     </>
                                 }
                 />

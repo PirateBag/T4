@@ -12,6 +12,7 @@ export async function masterSaveChanges( { rows, messageSetter, updatedRowsSette
         rows.map( row => row.crudAction === CRUD_ACTION_INSERT ? { ...row, id: 0 } : row );
     const objectToTransmit =  { rows: rowsWithInsertIdsSetToZero.filter( row => row.crudAction !== CRUD_ACTION_NONE ) };
 
+
     try {
         const response  = await postData({
             'parameters': objectToTransmit,
