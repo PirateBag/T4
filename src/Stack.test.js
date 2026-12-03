@@ -88,6 +88,8 @@ describe('Stack and Browser History Synchronization', () => {
 
     it('pop calls window.history.back when length > 1 and history is available', () => {
         const stack = new Stack();
+        const callbackSpy = vi.fn();
+        stack.setOnStackChange(callbackSpy);
         const DummyComponent = () => null;
         const transition = new ScreenTransition('Screen 2', DummyComponent, CRUD_ACTION_NONE, []);
         stack.push(transition);
@@ -97,6 +99,8 @@ describe('Stack and Browser History Synchronization', () => {
         stack.pop();
 
         expect(backSpy).toHaveBeenCalledTimes(1);
+        expect(stack.stackTop().label).toBe('Login');
+        expect(callbackSpy).toHaveBeenLastCalledWith(1);
     });
 
     it('pop guards against popping the root screen (length === 1)', () => {
@@ -107,6 +111,31 @@ describe('Stack and Browser History Synchronization', () => {
         stack.pop();
 
         expect(backSpy).not.toHaveBeenCalled();
+        expect(stack.length()).toBe(1);
+    });
+
+    it('does not pop twice when the return button history event arrives', () => {
+        const stack = new Stack();
+        const screen = label => new ScreenTransition(label, () => null, CRUD_ACTION_NONE, []);
+        stack.push(screen('Screen 1'));
+        stack.push(screen('Screen 2'));
+
+        stack.pop();
+        stack.handlePopState({stackIndex: 1});
+
+        expect(stack.stackTop().label).toBe('Screen 1');
+        expect(stack.length()).toBe(2);
+    });
+
+    it('handles browser back navigation to an earlier stack index', () => {
+        const stack = new Stack();
+        const screen = label => new ScreenTransition(label, () => null, CRUD_ACTION_NONE, []);
+        stack.push(screen('Screen 1'));
+        stack.push(screen('Screen 2'));
+
+        stack.handlePopState({stackIndex: 0});
+
+        expect(stack.stackTop().label).toBe('Login');
         expect(stack.length()).toBe(1);
     });
 

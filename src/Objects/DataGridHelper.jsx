@@ -2,11 +2,12 @@
 import {DataGrid } from "@mui/x-data-grid";
 import {Typography, Button, Box} from "@mui/material";
 import React from "react";
-import {CRUD_ACTION_CHANGE, CRUD_ACTION_DELETE, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {CRUD_ACTION_CHANGE, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {noop} from "../lib/noop.js";
 import {randomId} from "../lib/randomId.js";
 import {masterSaveChanges} from "../lib/masterSaveChanges.js";
 import ReturnButton from "../Buttons/ReturnButton.jsx";
+import {validateFieldsOfObject} from "../Metadata/ValidateRule.js";
 
 export function DataGridHelper({
     label,
@@ -29,6 +30,7 @@ export function DataGridHelper({
     showDataGrid = true,
     setShowDataGrid = noop,
     setMessage = null,
+    showRows = true,
     ...rest
 }) {
 
@@ -66,12 +68,38 @@ export function DataGridHelper({
 
     const handleSubmit = async (event) => {
         if (event) event.preventDefault();
+
+        if ( submitButton.searchPanel === undefined ) {
+            setMessage('Validating inputs');
+
+            const messages = [];
+            for (const row of rows.filter((row) => row.crudAction !== CRUD_ACTION_NONE)) {
+                const message = validateFieldsOfObject({validationRules: columns, objectToBeValidated: row});
+                if (message.length > 0) {
+                    messages.push(message)
+                }
+            }
+
+            if (messages.length > 0) {
+                setMessage(messages.join('\n'));
+                return
+            }
+        }
+        setMessage( 'Sending changes');
+
+        const setDestinationRows = submitButton?.searchPanel ?? setRows;
+
         await masterSaveChanges( {
             'rows': rows,
             'messageSetter' : setMessage,
-            'updatedRowsSetter' : setRows,
-            url: submitButton.url } )
+            'updatedRowsSetter' : setDestinationRows,
+            url: submitButton.url } );
     };
+
+    const showRowsAsErrors = (  )  => {
+        console.log( label + JSON.stringify(rows) );
+        setMessage( JSON.stringify( rows, null, 2  ) );
+    }
 
     const resolveRowId = React.useCallback((row) => {
         if (!row) return undefined;
@@ -199,16 +227,24 @@ export function DataGridHelper({
                 <DataGrid {...gridProps} />
             )}
 
-            {(showDataGrid &&(submitButton || extraButtons)) && (
+            {(showDataGrid &&(submitButton || extraButtons || showRows)) && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1, flexWrap: 'wrap' }}>
                     {submitButton && (
                         <Button variant="contained" type="button" onClick={handleSubmit}>
                             {submitButton.label}
                         </Button> ) }
-                        <ReturnButton type="button" noContainer />
+
+                    <ReturnButton type="button" noContainer />
+
                     {extraButtons}
+                    {showRows && (
+                        <Button variant="outlined" sx={{mr: 1}} onClick={() => showRowsAsErrors()}>Rows</Button>
+                    )}
+
                 </Box>
             )}
+
+
         </div>
     );
 }

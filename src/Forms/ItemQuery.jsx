@@ -69,9 +69,11 @@ const ItemQuery = () => {
     const addItemToQueryResults = () => {
         const newItem = {
             id: randomId(),
+            description: '',
             unitCost : 0.0,
             sourcing: 'MAN',
             leadTime: 0,
+            maxDepth: 0,
             quantityOnHand: 0.0,
             minimumOrderQuantity: 0,
             crudAction: CRUD_ACTION_INSERT
@@ -86,7 +88,7 @@ const ItemQuery = () => {
         setSelectedRow(null);
     };
 
-    const showLog = (label, rows)  => {
+    const showLog = ( {label, rows, setMessage} )  => {
         console.log( label + JSON.stringify(rows) );
         setMessage( JSON.stringify( rows, null, 2  ) );
     }
@@ -113,7 +115,7 @@ const ItemQuery = () => {
                 handleDelete={enableButton}
                 handleClear={enableButton}
                 handleReturn={enableButton}
-
+                showRows={enableButton}
             />
 
             <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
@@ -142,14 +144,14 @@ const ItemQuery = () => {
                                 getRowClassName={(params) => params.row === selectedRow ? 'selected-row' : ''}
                                 sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                                 submitButton={{'label': 'Save', 'url': itemCrudUrl}}
+                                showRows={enableButton}
                                 extraButtons={
                                     <>
-                                    <Button variant="outlined" onClick={transitionToItemPropertiesChange} disabled={!selectedRow}>Properties</Button>
+                                    <Button variant="outlined" onClick={() => transitionToItemPropertiesChange()} disabled={!selectedRow}>Properties</Button>
                                     <Button variant="outlined" onClick={transitionToOrders} disabled={!selectedRow}>Orders</Button>
                                     <Button variant="outlined" onClick={transitionToAdjustment} disabled={!selectedRow}>Adjustment</Button>
                                     <Button variant="outlined" sx={{ mr: 1 }} onClick={addItemToQueryResults}>New Item</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRowFromQueryResults} disabled={!selectedRow || selectedRow.id <= 100000}>Cancel Insert</Button><Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", components)}
-                                        >Log</Button>
+                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRowFromQueryResults} disabled={!selectedRow || selectedRow.id <= 100000}>Cancel Insert</Button>
                                     </>
                                 }
                 />

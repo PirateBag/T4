@@ -60,13 +60,6 @@ export class ValidationRule {
      * @returns {string |null} - Returns null if valid, otherwise returns an error message
      */
     validate(value) {
-        if (value === undefined || value === null || value === '') {
-            if (this.whenRequired === REQUIRED_NONE) {
-                return null;
-            } else {
-                return `'${this.headerName}' is a required field.`;
-            }
-        }
         if (this.type === "number" || this.type === Number) {
             return this.applyRulesToDoubleValue(Number(value));
         } else if (this.type === "text" || this.type === "password" || this.type === "singleSelect" || this.type === String)  {
@@ -198,7 +191,7 @@ export class ValidationRule {
  * Return a string with the corresponding validation messages, separated by newlines.
  * Empty string if no errors.
  */
-export const validateFieldsOfObject = (validationRules, objectToBeValidated) => {
+export const validateFieldsOfObject = ({validationRules, objectToBeValidated}) => {
     let combinedMessages = "";
 
     validationRules.forEach(rule => {

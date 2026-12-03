@@ -3,7 +3,7 @@ import ErrorMessage from "../ErrorMessage.jsx";
 import {Box, Button, Typography} from '@mui/material';
 import {CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {ScreenStack} from "../Stack.js";
-import {bomComponents, bomCrudUrl, bomWhereUsed, itemCrudUrl} from "../Globals.js";
+import {bomComponents, bomCrudUrl, bomWhereUsed} from "../Globals.js";
 import {
     BomComponentsDto,
     BomParentsDto,
@@ -155,10 +155,13 @@ const ItemProperties = () => {
                 sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                 showCellVerticalBorder={true}
                 showColumnVerticalBorder={true}
+                handleDeleteRow={deleteRowFromQueryResults}
 
-                submitButton={{'label': 'Save', 'url': itemCrudUrl}}
                 extraButtons={
                     <>
+                        <Button variant="outlined" sx={{mr: 1}}
+                                onClick={() => deleteRowFromQueryResults() }>Delete</Button>
+
                         <MaxLevelButton messageSetter={setMessage}/>
                         <ItemExplosionButton parentItemId={0} messageSetter={setMessage}/>
                         <BalanceProjectionButton/>
@@ -183,12 +186,12 @@ const ItemProperties = () => {
                     sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                     showCellVerticalBorder={true}
                     showColumnVerticalBorder={true}
-                    submitButton={{'label': 'saveMe', 'url': bomCrudUrl}}
+                    submitButton={{'label': 'Save', 'url': bomCrudUrl}}
                     extraButtons={
                         <>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={addItemToQueryResults}>New
+                            <Button variant="outlined" sx={{mr: 1}} onClick={() =>addItemToQueryResults}>New
                                 Component</Button>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={deleteRowFromQueryResults}
+                            <Button variant="outlined" sx={{mr: 1}} onClick={() => deleteRowFromQueryResults()}
                                     disabled={!isAnItemSelected}>Delete</Button>
                             <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", components)}
                                     >Log</Button>

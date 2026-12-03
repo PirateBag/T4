@@ -43,8 +43,18 @@ export class Stack {
         if (this.items.length <= 1) {
             return;
         }
+        this.popInternal();
         if (typeof window !== 'undefined' && window.history && typeof window.history.back === 'function') {
             window.history.back();
+        }
+    }
+
+    handlePopState(state) {
+        const index = state?.stackIndex;
+        if (Number.isInteger(index) && index >= 0) {
+            while (this.length() - 1 > index) {
+                this.popInternal();
+            }
         } else {
             this.popInternal();
         }

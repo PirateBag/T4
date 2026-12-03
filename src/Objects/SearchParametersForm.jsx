@@ -1,9 +1,9 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Button} from '@mui/material';
-import Grid from "@mui/material/Grid";
-import ReturnButton from "../Buttons/ReturnButton.jsx";
 import DataGridHelper from "./DataGridHelper.jsx";
 import {postData} from "../HttpUtils.js";
+import {noop} from "../lib/noop.js";
+
 
 const SearchParametersForm = ({
     searchUrl,
@@ -68,7 +68,7 @@ const SearchParametersForm = ({
             });
         }
         setSelectedQueryRows([]);
-        if (typeof handleDelete === 'function') {
+        if (typeof handleDelete === 'function' && handleDelete !== noop ) {
             handleDelete(event);
         }
     };
@@ -102,7 +102,7 @@ const SearchParametersForm = ({
         fetchData().catch(error => setMessage && setMessage("Promise rejection in fetchData: " + error));
     }, []);
     return (
-        <Box component="form" onSubmit={handleSearch}>
+        <Box>
             <Box sx={{width: '100%', mb: 2}}>
                 <DataGridHelper label={label}
                                 columns={columns}
@@ -116,50 +116,38 @@ const SearchParametersForm = ({
                                 showCellVerticalBorder={true}
                                 showColumnVerticalBorder={true}
                                 pickListsForSelect={pickListsForSelect}
+                                submitButton={{'label': 'Search', 'url': searchUrl,
+                                    'searchPanel': setRowsOfQueryResults  }}
+                                extraButtons={
+                                    <>
+                                        <Button
+                                            type="button"
+                                            variant="contained"
+                                            disabled={handleAdd === undefined}
+                                            onClick={handleAddClick}
+                                        >Add</Button>
+
+                                        <Button
+                                            type="button"
+                                            variant="contained"
+                                            color="error"
+                                            disabled={handleDelete === undefined || selectedQueryRows.length === 0}
+                                            onClick={handleDeleteClick} >
+                                            Remove
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outlined"
+                                            onClick={handleClearClick}
+                                        >
+                                            Clear
+                                        </Button>
+
+                                    </>
+                                }
                                 {...rest}
                 />
             </Box>
-
-            <Grid container spacing={1} padding={2}>
-                <Grid size="auto">
-                    <Button type="submit" variant="contained">Search</Button>
-                </Grid>
-                    <Grid size="auto">
-                        <ReturnButton type="button" noContainer />
-                    </Grid>
-
-                <Grid size="auto" sx={{ ml: 2 }}>
-                    <Button
-                        type="button"
-                        variant="contained"
-                        disabled={handleAdd === undefined}
-                        onClick={handleAddClick}
-                    >Add</Button>
-                </Grid>
-                <Grid size="auto">
-                    <Button
-                        type="button"
-                        variant="contained"
-                        color="error"
-                        disabled={handleDelete === undefined || selectedQueryRows.length === 0}
-                        onClick={handleDeleteClick}
-                    >
-                        Delete
-                    </Button>
-                </Grid>
-
-                {handleClear !== undefined && (
-                    <Grid size="auto">
-                        <Button
-                            type="button"
-                            variant="outlined"
-                            onClick={handleClearClick}
-                        >
-                            Clear
-                        </Button>
-                    </Grid>
-                )}
-            </Grid>
         </Box>
     );
 };

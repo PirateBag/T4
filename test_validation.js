@@ -30,7 +30,7 @@ const testObject = {
 
 const rules = [rule1, rule2];
 
-const errors = validateFieldsOfObject(rules, testObject);
+const errors = validateFieldsOfObject({validationRules: rules, objectToBeValidated: testObject});
 console.log('Test Errors:\n' + errors);
 
 if (errors.includes("'Name' must be at least 3 characters in length.") && 
@@ -46,7 +46,7 @@ const validObject = {
     age: 25
 };
 
-const noErrors = validateFieldsOfObject(rules, validObject);
+const noErrors = validateFieldsOfObject({validationRules: rules, objectToBeValidated: validObject});
 if (noErrors === "") {
     console.log('SUCCESS: Valid object passed validation.');
 } else {

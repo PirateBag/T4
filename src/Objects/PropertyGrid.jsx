@@ -18,7 +18,7 @@ export function PropertyGrid({label, objectToPresent, objectSetter, validationRu
 
         if (messagesFromFormValidation.length > 0) return;
 
-        messagesFromFormValidation = validateFieldsOfObject(validationRules, objectToPresent)
+        messagesFromFormValidation = validateFieldsOfObject({validationRules, objectToBeValidated: objectToPresent})
         if (messagesFromFormValidation.length > 0) {
             messageFormSetter(messagesFromFormValidation);
             return

@@ -3,7 +3,7 @@ import {Box, Button} from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {ScreenStack} from "../Stack.js";
 import {
-     orderLineItemCrudUrl, orderLineItemQueryUrl
+    orderLineItemCrudUrl, orderLineItemQueryUrl
 } from "../Globals.js";
 import DataGridHelper from "../Objects/DataGridHelper.jsx";
 import {
@@ -36,6 +36,7 @@ const OrderMaster = () => {
     const [itemPickList, setItemPickList] = useState([]);
     const [showInputsToOrder, setShowInputsToOrder] = useState(true);
 
+    /*
     const afterQueryPostedCallback = (response) => {
         console.log("afterQueryCallback received:", response.status);
         if (response.status === 200) {
@@ -52,7 +53,7 @@ const OrderMaster = () => {
             setMessage("Error");
         }
     }
-
+*/
     // function mapItemQueryToOliQueryParameters( rowsOfItem ) {
     //     if ( rowOfItem.id === undefined ) {
     //         return newEmptyQueryConstant
@@ -285,7 +286,7 @@ const OrderMaster = () => {
         }
 
     }
-
+/*
     const saveChildThenParentResults =  async () => {
         setMessage("");
         let success = true;
@@ -316,6 +317,12 @@ const OrderMaster = () => {
         }
     }
 
+ */
+    const showLog = (label, rows)  => {
+        console.log( label + JSON.stringify(rows) );
+        setMessage( JSON.stringify( rows, null, 2  ) );
+    }
+
     return (
         <div>
             <ErrorMessage message={message}/><br/>
@@ -344,16 +351,24 @@ const OrderMaster = () => {
                 <DataGridHelper label="Order Query Results"
                                 rows={orderParentQueryResults}
                                 columns={OrderLineItemResultsEditableMetaData}
+                                setRows={setOrderParentQueryResults}
+                                setMessage={setMessage}
                                 onSelectionChange={handleParentRowSelectionChange}
                                 handleRowChangeCallback={handleProcessRowUpdate}
+                                submitButton={{'label': 'Save', 'url': orderLineItemCrudUrl}}
                                 pickListsForSelect={{ itemId: itemPickList }}
                                 autoHeight={true}
+                                extraButtons={
+                                    <>
+                                        <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Order Headers: ", orderParentQueryResults )}
+                                    >Log</Button>
+                                    </>
+                                }
                 />
 
                 <Grid container sx={{mt: 1}}>
                     <Grid container sx={{mt: 2}} size={{xs: 12}}>
                         <Button variant="outlined" sx={{ mr: 1 }} onClick={addOrder}>Add New</Button>
-                        <Button variant="outlined" sx={{ mr: 1 }} onClick={saveChildThenParentResults}>Save Changes</Button>
                         <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteOrder} disabled={!selectedParentOrder}>Delete</Button>
                         <OrderAdjustmentButton parameters={selectedParentOrder} messageSetter={setMessage} />
                     </Grid>

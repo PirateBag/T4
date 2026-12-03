@@ -21,11 +21,9 @@ function App() {
             setStackLength(length);
         });
 
-        const handlePopState = () => {
+        const handlePopState = (event) => {
             ScreenStack.isHandlingPopState = true;
-            if (ScreenStack.length() > 1) {
-                ScreenStack.popInternal();
-            }
+            ScreenStack.handlePopState(event.state);
             ScreenStack.isHandlingPopState = false;
         };
 
