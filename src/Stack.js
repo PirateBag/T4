@@ -55,8 +55,6 @@ export class Stack {
             while (this.length() - 1 > index) {
                 this.popInternal();
             }
-        } else {
-            this.popInternal();
         }
     }
 

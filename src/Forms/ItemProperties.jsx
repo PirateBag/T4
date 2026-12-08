@@ -155,13 +155,9 @@ const ItemProperties = () => {
                 sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                 showCellVerticalBorder={true}
                 showColumnVerticalBorder={true}
-                handleDeleteRow={deleteRowFromQueryResults}
 
                 extraButtons={
                     <>
-                        <Button variant="outlined" sx={{mr: 1}}
-                                onClick={() => deleteRowFromQueryResults() }>Delete</Button>
-
                         <MaxLevelButton messageSetter={setMessage}/>
                         <ItemExplosionButton parentItemId={0} messageSetter={setMessage}/>
                         <BalanceProjectionButton/>

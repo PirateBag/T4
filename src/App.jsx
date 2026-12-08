@@ -9,7 +9,7 @@ import {UserContext as UserContext1} from "./UserContext.jsx";
 function App() {
 
     const [currentUser, setCurrentUser] = useState( new LoginSummary( "none", "none", "none"));
-    const [ stackLength, setStackLength] = useState( -1 );
+    const [currentTransition, setCurrentTransition] = useState(ScreenStack.stackTop());
 
     // Set up the callback when a component mounts
     useEffect(() => {
@@ -17,9 +17,10 @@ function App() {
             window.history.replaceState({ stackIndex: 0 }, 'Initial');
         }
 
-        ScreenStack.setOnStackChange((length ) => {
-            setStackLength(length);
+        ScreenStack.setOnStackChange(() => {
+            setCurrentTransition(ScreenStack.stackTop());
         });
+        setCurrentTransition(ScreenStack.stackTop());
 
         const handlePopState = (event) => {
             ScreenStack.isHandlingPopState = true;
@@ -32,6 +33,7 @@ function App() {
         }
 
         return () => {
+            ScreenStack.setOnStackChange(null);
             if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
                 window.removeEventListener('popstate', handlePopState);
             }
@@ -39,9 +41,7 @@ function App() {
     }, []);
 
 
-    const CurrentScreen = ScreenStack.stackTop().nextScreen;
-
-    if (stackLength === 0) { return; }
+    const CurrentScreen = currentTransition.nextScreen;
 
     return (
         <UserContext1 value={{ currentUser, setCurrentUser }}>

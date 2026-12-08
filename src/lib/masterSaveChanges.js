@@ -1,23 +1,23 @@
-import { CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {postData} from "../HttpUtils.js";
 import {extractMessageFromResponse} from "./extractMessageFromResponse.js";
 
-// function isRowMemberOf( {searchFor, rowsToSearch} ) {
-//     const rValue = rowsToSearch.some( row => row.id === searchFor.id );
-//     return rValue;
-// }
+ function isRowMemberOf( {searchFor, rowsToSearch} ) {
+     const rValue = rowsToSearch.some( row => row.id === searchFor.id );
+     return rValue;
+ }
+
 export function mergeRowsFromResponse( { response, rows, updatedRowsSetter } ) {
     if ( response.status === 200 && response.data.errors.length === 0) {
 
+        const listOfRowsToDeleteFromResponse = rows.filter( row => row.crudAction === CRUD_ACTION_DELETE );
+
         const rowsFromResponse = response.data.data;
-        // console.log( "Rows from response", rowsFromResponse )
+        const rowsFromResponseLessDeleted = rowsFromResponse.filter(  (row) => !isRowMemberOf(  {'searchFor' : row, 'rowsToSearch' : listOfRowsToDeleteFromResponse } ) );
 
         const screenWithoutChangedRows =  rows.filter( row => row.crudAction === CRUD_ACTION_NONE );
 
-        // console.log( "rowsFromResponse", rowsFromResponse );
-        // console.log( "screenWithoutChangedRows", screenWithoutChangedRows );
-
-        const combinedChanges = screenWithoutChangedRows.concat( rowsFromResponse );
+        const combinedChanges = screenWithoutChangedRows.concat( rowsFromResponseLessDeleted );
 
         console.log( "Combined changes to be added to screen.", combinedChanges );
         updatedRowsSetter( combinedChanges );

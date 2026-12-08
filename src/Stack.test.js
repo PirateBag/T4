@@ -127,6 +127,19 @@ describe('Stack and Browser History Synchronization', () => {
         expect(stack.length()).toBe(2);
     });
 
+    it('does not pop another screen for an unrelated history entry', () => {
+        const stack = new Stack();
+        const screen = label => new ScreenTransition(label, () => null, CRUD_ACTION_NONE, []);
+        stack.push(screen('Item Query'));
+        stack.push(screen('Item Properties'));
+
+        stack.pop();
+        stack.handlePopState(null);
+
+        expect(stack.stackTop().label).toBe('Item Query');
+        expect(stack.length()).toBe(2);
+    });
+
     it('handles browser back navigation to an earlier stack index', () => {
         const stack = new Stack();
         const screen = label => new ScreenTransition(label, () => null, CRUD_ACTION_NONE, []);

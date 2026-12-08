@@ -3,7 +3,7 @@ import ErrorMessage from "../ErrorMessage.jsx";
 import {Box, Button} from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {ItemQueryRequestEditableMetadata, ItemQueryResultsMetadata} from "./ItemQueryConfig.js";
-import {CRUD_ACTION_CHANGE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {CRUD_ACTION_CHANGE, CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {ScreenTransition} from "../ScreenTransition.js";
 import {ScreenStack} from "../Stack.js";
 import {itemCrudUrl, itemQueryUrl} from "../Globals.js";
@@ -18,7 +18,7 @@ import {MaxLevelButton} from "../Buttons/MaxLevelButton.jsx";
 import {PlanningButton} from "../Buttons/PlanningButton.jsx";
 import OrderMaster from "./OrderMaster.jsx";
 import {SPF_ITEM} from "../enums/screenParameterFormats.js";
-import {randomId} from "../lib/randomId.js";
+import {isDatabaseId, isIdRandom, randomId} from "../lib/randomId.js";
 
 const ItemQuery = () => {
     const [queryParameters, setQueryParameters] = useState([{lineNo: 1, description : "blue" }]);
@@ -72,7 +72,7 @@ const ItemQuery = () => {
             description: '',
             unitCost : 0.0,
             sourcing: 'MAN',
-            leadTime: 0,
+            leadTime: 1,
             maxDepth: 0,
             quantityOnHand: 0.0,
             minimumOrderQuantity: 0,
@@ -82,17 +82,17 @@ const ItemQuery = () => {
         setRowsOfQueryResults( prev => [newItem, ...prev ] );
     };
 
-    const deleteRowFromQueryResults = () => {
-        if (!selectedRow || selectedRow.id <= 100000) return;
+    const cancelInsert = () => {
+        if (!selectedRow || selectedRow.id <= isDatabaseId( selectedRow.id )) return;
         setRowsOfQueryResults(prev => prev.filter(row => row.id !== selectedRow.id));
         setSelectedRow(null);
     };
 
-    const showLog = ( {label, rows, setMessage} )  => {
-        console.log( label + JSON.stringify(rows) );
-        setMessage( JSON.stringify( rows, null, 2  ) );
-    }
-
+    const deleteRow = () => {
+        if (!selectedRow || isIdRandom( selectedRow.id ) ) return;
+        selectedRow.crudAction = CRUD_ACTION_DELETE;
+        setMessage( 'Push Save to complete delete')
+    };
 
     return (
         <div>
@@ -120,7 +120,6 @@ const ItemQuery = () => {
 
             <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
             <Grid size={{xs: 12}} container spacing={2}>
-                <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", queryParameters)}>Log</Button>
                 <Grid size="auto">
                     <ItemMasterButton parameters={queryParameters} messageSetter={setMessage}/>
                 </Grid>
@@ -151,7 +150,8 @@ const ItemQuery = () => {
                                     <Button variant="outlined" onClick={transitionToOrders} disabled={!selectedRow}>Orders</Button>
                                     <Button variant="outlined" onClick={transitionToAdjustment} disabled={!selectedRow}>Adjustment</Button>
                                     <Button variant="outlined" sx={{ mr: 1 }} onClick={addItemToQueryResults}>New Item</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRowFromQueryResults} disabled={!selectedRow || selectedRow.id <= 100000}>Cancel Insert</Button>
+                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={cancelInsert} disabled={!selectedRow || isDatabaseId( selectedRow.id  )}>Cancel Insert</Button>
+                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRow} disabled={!selectedRow || isIdRandom( selectedRow.id ) }>Delete</Button>
                                     </>
                                 }
                 />
