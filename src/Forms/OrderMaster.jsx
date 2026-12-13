@@ -22,7 +22,7 @@ import {formatDate} from "../lib/dates.js";
 import ErrorMessage from "../ErrorMessage.jsx";
 import {ClearOrdersButton} from "../Buttons/ClearOrdersButton.jsx";
 import {extractMessageFromResponse} from "../lib/extractMessageFromResponse.js";
-import {minimuimRandomId, randomId} from "../lib/randomId.js";
+import {minimumRandomId, randomId} from "../lib/randomId.js";
 import {OrderAdjustmentButton} from "../Buttons/OrderAdjustmentButton.jsx";
 import {objectToStringOrder} from "../lib/ObjectToString.js";
 
@@ -140,7 +140,7 @@ const OrderMaster = () => {
         if (!selectedParentOrder) return;
 
         //  Delete an order that has yet to be saved....
-        if ( selectedParentOrder.id > minimuimRandomId ) {
+        if ( selectedParentOrder.id > minimumRandomId ) {
             setOrderParentQueryResults(orderParentQueryResults.filter(row => row.id !== selectedParentOrder.id));
             setMessage( "Cancelling deletion of order " + objectToStringOrder( selectedParentOrder  ) )
             setSelectedParentOrder(null);

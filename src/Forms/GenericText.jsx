@@ -5,7 +5,7 @@ import ReturnButton from "../Buttons/ReturnButton.jsx";
 import {textReportConfig} from "./GenericText.js";
 import {ScreenStack} from "../Stack.js";
 
-const GenericText = () => {
+const GenericText = ({isActive = true}) => {
 
 
     const dataToPresent = ScreenStack.stackTop().data.slice(1);
@@ -28,8 +28,8 @@ const GenericText = () => {
             </Typography>
             <br/>
             <ReturnButton />
-            <Box sx={{width: '100%', my: 2}}>
-                <DataGridHelper columns={columnsWithFlex}
+            <Box sx={{width: '100%', my: 1, 'height': 'auto'}}>
+                {isActive && <DataGridHelper columns={columnsWithFlex}
                                 rows={dataToPresent}
                                 autoHeight={true}
                                 onCellClick={undefined}
@@ -70,9 +70,9 @@ const GenericText = () => {
                                         },
                                     },
                                 }}
-                />
+                />}
             </Box>
-            {/*<ReturnButton containerSx={{ mb: 2 }} />*/}
+
         </div>
     );
 };

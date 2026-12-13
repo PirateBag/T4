@@ -108,7 +108,7 @@ const ItemProperties = () => {
             id: randomId(),
             parentId: queryParameters[0]?.id,
             unitCost: 0.0,
-            quantityPer: 0,
+            quantityPer: 1,
             extendedCost: 0.0,
             crudAction: CRUD_ACTION_INSERT
         };
@@ -185,12 +185,10 @@ const ItemProperties = () => {
                     submitButton={{'label': 'Save', 'url': bomCrudUrl}}
                     extraButtons={
                         <>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={() =>addItemToQueryResults}>New
+                            <Button variant="outlined" sx={{mr: 1}} onClick={() =>addItemToQueryResults()}>New
                                 Component</Button>
                             <Button variant="outlined" sx={{mr: 1}} onClick={() => deleteRowFromQueryResults()}
                                     disabled={!isAnItemSelected}>Delete</Button>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Components: ", components)}
-                                    >Log</Button>
                         </>
                     }
                 />

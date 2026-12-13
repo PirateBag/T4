@@ -8,6 +8,7 @@ import {randomId} from "../lib/randomId.js";
 import {masterSaveChanges} from "../lib/masterSaveChanges.js";
 import ReturnButton from "../Buttons/ReturnButton.jsx";
 import {validateFieldsOfObject} from "../Metadata/ValidateRule.js";
+import {ScreenVisibilityContext} from '../ScreenVisibilityContext.js';
 
 export function DataGridHelper({
     label,
@@ -39,9 +40,10 @@ export function DataGridHelper({
     }
 
     if ( submitButton && (setRows === undefined || typeof setRows !== 'function' ) ) {
-        throw new Error("DataGridHelper: submit buttons require setRows");
+        throw new Error("DataGridHelper: submit buttons require ");
     }
 
+    const isScreenActive = React.useContext(ScreenVisibilityContext);
     const safeRows = React.useMemo(() => rows || [], [rows]);
     const safeColumns = React.useMemo(() =>
         (columns || []).map(col => {
@@ -109,6 +111,12 @@ export function DataGridHelper({
         return row.id ?? (safeColumns[0]?.field ? row[safeColumns[0].field] : undefined);
     }, [hasLineNo, safeColumns]);
 
+    const handleRowSelectionChange = (model) => {
+        const selectedRows = safeRows.filter(row =>
+            model.ids.has(resolveRowId(row)) === (model.type === 'include'));
+        onSelectionChange(selectedRows);
+    };
+
     const defaultHandleRowChange = (newRow, oldRow) => {
         if (!newRow) {
             return oldRow;
@@ -154,13 +162,6 @@ export function DataGridHelper({
         return updatedRow;
     };
 
-    const handleInternalCellClick = ( params ) => {
-        console.log('DataGridHelper:handleInternalCellClick:', params);
-        if (onSelectionChange) {
-            onSelectionChange([params.row]);
-        }
-    };
-
     const handleCheckBoxClick = ( ) => {
         console.log("Checkbox clicked when checkbox: " + showDataGrid );
         setShowDataGrid && setShowDataGrid(!showDataGrid);
@@ -176,9 +177,9 @@ export function DataGridHelper({
         density: "compact",
         showCellVerticalBorder,
         showColumnVerticalBorder,
-        rowSelection: false, // Disable standard MUI selection; handled manually in onCellClick
+        rowSelection: typeof onSelectionChange === 'function',
+        onRowSelectionModelChange: typeof onSelectionChange === 'function' ? handleRowSelectionChange : undefined,
         getRowId: (row) => resolveRowId(row) ?? randomId(),
-        onCellClick: handleInternalCellClick,
         hideFooter: shouldHideFooter,
         sx: {
             '& .MuiDataGrid-cell': {
@@ -223,7 +224,7 @@ export function DataGridHelper({
                 </Typography>
             )}
 
-            {showDataGrid && (
+            {showDataGrid && isScreenActive && (
                 <DataGrid {...gridProps} />
             )}
 

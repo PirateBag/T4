@@ -16,7 +16,14 @@ export function ItemMasterButton( parameters, messageSetter ) {
         });
 
         if (response.status === 200) {
-            const nextScreen = new ScreenTransition("Item Master", GenericText, CRUD_ACTION_NONE, response.data.data);
+
+            const rowsWithIds =  response.data.data.map((row, index) => ({
+                ...row,
+                id: row.id || (index + 1)
+            }));
+
+
+            const nextScreen = new ScreenTransition("Item Master", GenericText, CRUD_ACTION_NONE, rowsWithIds);
             ScreenStack.push(nextScreen);
         } else {
             messageSetter("Error retrieving with response " + response.status);

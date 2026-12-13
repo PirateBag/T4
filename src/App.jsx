@@ -5,6 +5,7 @@ import MenuBar from "./Menubar.jsx";
 import LoginSummary from "./Objects/LoginSummary.jsx";
 import Container from '@mui/material/Container';
 import {UserContext as UserContext1} from "./UserContext.jsx";
+import {ScreenVisibilityContext} from './ScreenVisibilityContext.js';
 
 function App() {
 
@@ -41,15 +42,21 @@ function App() {
     }, []);
 
 
-    const CurrentScreen = currentTransition.nextScreen;
-
     return (
         <UserContext1 value={{ currentUser, setCurrentUser }}>
         <Container maxWidth={false}>
             <div>
                 <MenuBar currentUser={currentUser}/>
             </div>
-                <CurrentScreen/>
+                {ScreenStack.items.map((transition, index) => {
+                    const Screen = transition.nextScreen;
+                    const isActive = transition === currentTransition;
+                    return <div key={index} hidden={!isActive}>
+                        <ScreenVisibilityContext.Provider value={isActive}>
+                            <Screen isActive={isActive}/>
+                        </ScreenVisibilityContext.Provider>
+                    </div>;
+                })}
         </Container>
         </UserContext1>
     );

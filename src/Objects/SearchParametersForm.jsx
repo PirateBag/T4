@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {Box, Button} from '@mui/material';
 import DataGridHelper from "./DataGridHelper.jsx";
 import {postData} from "../HttpUtils.js";
@@ -21,6 +21,12 @@ const SearchParametersForm = ({
     ...rest
 }) => {
     const [selectedQueryRows, setSelectedQueryRows] = useState([]);
+    const rowSelectionModel = useMemo(() => ({
+        type: 'include',
+        ids: new Set(selectedQueryRows.map(row =>
+            (columns || []).some(col => col.field === 'lineNo') && row.lineNo != null
+                ? row.lineNo : row.id ?? row[(columns || [])[0]?.field])),
+    }), [selectedQueryRows, columns]);
 
     const handleRowChange = (newRow) => {
         if (setQueryParameters) {
@@ -113,6 +119,7 @@ const SearchParametersForm = ({
                                 hideFooter={true}
                                 handleRowChangeCallback={handleRowChange}
                                 onSelectionChange={setSelectedQueryRows}
+                                rowSelectionModel={rowSelectionModel}
                                 showCellVerticalBorder={true}
                                 showColumnVerticalBorder={true}
                                 pickListsForSelect={pickListsForSelect}
