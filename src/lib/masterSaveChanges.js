@@ -13,14 +13,17 @@ export function mergeRowsFromResponse( { response, rows, updatedRowsSetter } ) {
         const listOfRowsToDeleteFromResponse = rows.filter( row => row.crudAction === CRUD_ACTION_DELETE );
 
         const rowsFromResponse = response.data.data;
-        const rowsFromResponseLessDeleted = rowsFromResponse.filter(  (row) => !isRowMemberOf(  {'searchFor' : row, 'rowsToSearch' : listOfRowsToDeleteFromResponse } ) );
+        const rowsFromResponseLessDeleted = rowsFromResponse.filter(
+            (row) => !isRowMemberOf(  {'searchFor' : row, 'rowsToSearch' : listOfRowsToDeleteFromResponse } ) );
 
         const screenWithoutChangedRows =  rows.filter( row => row.crudAction === CRUD_ACTION_NONE );
 
         const combinedChanges = screenWithoutChangedRows.concat( rowsFromResponseLessDeleted );
 
-        console.log( "Combined changes to be added to screen.", combinedChanges );
-        updatedRowsSetter( combinedChanges );
+        const combinedChangesWithCrudActionNOne = combinedChanges.map( row => { return { ...row, crudAction: CRUD_ACTION_NONE } } );
+
+        console.log( "Combined changes to be added to screen.", combinedChangesWithCrudActionNOne );
+        updatedRowsSetter( combinedChangesWithCrudActionNOne );
     }
 }
 export async function masterSaveChanges( { rows, messageSetter, updatedRowsSetter, url } ) {

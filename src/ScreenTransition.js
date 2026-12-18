@@ -20,7 +20,5 @@ export class ScreenTransition {
         this.data = data;
         this.parameterFormat = parameterFormat;
     }
-
-
 }
 

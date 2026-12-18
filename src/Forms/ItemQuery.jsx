@@ -1,9 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import ErrorMessage from "../ErrorMessage.jsx";
 import {Box, Button} from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {ItemQueryRequestEditableMetadata, ItemQueryResultsMetadata} from "./ItemQueryConfig.js";
-import {CRUD_ACTION_CHANGE, CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {CRUD_ACTION_CHANGE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {ScreenTransition} from "../ScreenTransition.js";
 import {ScreenStack} from "../Stack.js";
 import {itemCrudUrl, itemQueryUrl} from "../Globals.js";
@@ -18,13 +18,15 @@ import {MaxLevelButton} from "../Buttons/MaxLevelButton.jsx";
 import {PlanningButton} from "../Buttons/PlanningButton.jsx";
 import OrderMaster from "./OrderMaster.jsx";
 import {SPF_ITEM} from "../enums/screenParameterFormats.js";
-import {isDatabaseId, isIdRandom, randomId} from "../lib/randomId.js";
+import {randomId} from "../lib/randomId.js";
 
 const ItemQuery = () => {
     const [queryParameters, setQueryParameters] = useState([{lineNo: 1, description : "blue" }]);
 
+
     const [message, setMessage] = useState("");
     const [rowsOfQueryResults, setRowsOfQueryResults] = useState([]);
+    const [selectedRow, setSelectedRow] = useState(null  );
 
     function transitionToAdjustment() {
         let nextScreen = new ScreenTransition("Adjustment Report", Adjustment, CRUD_ACTION_NONE,
@@ -32,32 +34,18 @@ const ItemQuery = () => {
         ScreenStack.push(nextScreen);
     }
 
-    const [selectedRow, setSelectedRow] = useState(null);
-
-    // Keep the selected row current when results are edited, or clear it if it was removed
-    useEffect(() => {
-        setSelectedRow(previous => previous
-            ? rowsOfQueryResults.find(row => row.id === previous.id) ?? null
-            : null);
-    }, [rowsOfQueryResults]);
-
-    const handleRowSelectionChange = (rows) => {
-        setSelectedRow(rows?.[0] ?? null);
-        setMessage( null );
-    }
-
     const transitionToItemPropertiesChange = () => {
-        if (!selectedRow) return;
+        if (selectedRow === undefined) return;
         const transitionLabel = "Change Item Properties" + ItemDtoToStringWithOperation(selectedRow);
 
         const nextScreen = new ScreenTransition(transitionLabel,
-            ItemProperties, CRUD_ACTION_CHANGE, [selectedRow]);
+            ItemProperties, CRUD_ACTION_CHANGE, [selectedRow] );
 
         ScreenStack.push(nextScreen);
     }
 
     const transitionToOrders = () => {
-        if (!selectedRow) return;
+        if ( selectedRow === undefined) return;
         const transitionLabel = "Item Orders" + ItemDtoToStringWithOperation(selectedRow);
 
         const nextScreen = new ScreenTransition(transitionLabel,
@@ -82,17 +70,6 @@ const ItemQuery = () => {
         setRowsOfQueryResults( prev => [newItem, ...prev ] );
     };
 
-    const cancelInsert = () => {
-        if (!selectedRow || selectedRow.id <= isDatabaseId( selectedRow.id )) return;
-        setRowsOfQueryResults(prev => prev.filter(row => row.id !== selectedRow.id));
-        setSelectedRow(null);
-    };
-
-    const deleteRow = () => {
-        if (!selectedRow || isIdRandom( selectedRow.id ) ) return;
-        selectedRow.crudAction = CRUD_ACTION_DELETE;
-        setMessage( 'Push Save to complete delete')
-    };
 
     return (
         <div>
@@ -111,11 +88,7 @@ const ItemQuery = () => {
                 columns={ItemQueryRequestEditableMetadata}
                 label="Item Query Parameters"
 
-                handleAdd={enableButton}
                 handleDelete={enableButton}
-                handleClear={enableButton}
-                handleReturn={enableButton}
-                showRows={enableButton}
             />
 
             <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
@@ -139,19 +112,20 @@ const ItemQuery = () => {
                                 setRows={setRowsOfQueryResults}
                                 setMessage={setMessage}
                                 columns={ItemQueryResultsMetadata}
-                                onSelectionChange={handleRowSelectionChange}
+                                selectedRow={selectedRow}
+                                setSelectedRow={setSelectedRow}
                                 getRowClassName={(params) => params.row === selectedRow ? 'selected-row' : ''}
                                 sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                                 submitButton={{'label': 'Save', 'url': itemCrudUrl}}
                                 showRows={enableButton}
+                                handleDelete={enableButton}
+                                handleCancelInsert={enableButton}
                                 extraButtons={
                                     <>
+                                    <Button variant="outlined" onClick={addItemToQueryResults}>New Item</Button>
                                     <Button variant="outlined" onClick={() => transitionToItemPropertiesChange()} disabled={!selectedRow}>Properties</Button>
                                     <Button variant="outlined" onClick={transitionToOrders} disabled={!selectedRow}>Orders</Button>
                                     <Button variant="outlined" onClick={transitionToAdjustment} disabled={!selectedRow}>Adjustment</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={addItemToQueryResults}>New Item</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={cancelInsert} disabled={!selectedRow || isDatabaseId( selectedRow.id  )}>Cancel Insert</Button>
-                                    <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteRow} disabled={!selectedRow || isIdRandom( selectedRow.id ) }>Delete</Button>
                                     </>
                                 }
                 />

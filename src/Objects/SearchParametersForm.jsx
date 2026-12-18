@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Box, Button} from '@mui/material';
 import DataGridHelper from "./DataGridHelper.jsx";
 import {postData} from "../HttpUtils.js";
@@ -20,20 +20,14 @@ const SearchParametersForm = ({
     pickListsForSelect = {},
     ...rest
 }) => {
-    const [selectedQueryRows, setSelectedQueryRows] = useState([]);
-    const rowSelectionModel = useMemo(() => ({
-        type: 'include',
-        ids: new Set(selectedQueryRows.map(row =>
-            (columns || []).some(col => col.field === 'lineNo') && row.lineNo != null
-                ? row.lineNo : row.id ?? row[(columns || [])[0]?.field])),
-    }), [selectedQueryRows, columns]);
+    const [selectedQueryRow, setSelectedQueryRow] = useState();
+    // const rowSelectionModel = useMemo(() => ({
+    //     type: 'include',
+    //     ids: new Set(selectedQueryRows.map(row =>
+    //         (columns || []).some(col => col.field === 'lineNo') && row.lineNo != null
+    //             ? row.lineNo : row.id ?? row[(columns || [])[0]?.field])),
+    // }), [selectedQueryRow, columns]);
 
-    const handleRowChange = (newRow) => {
-        if (setQueryParameters) {
-            setQueryParameters(prev => prev.map(row => row.lineNo === newRow.lineNo ? newRow : row));
-        }
-        return newRow;
-    };
 
     const handleAddClick = (event) => {
         if (setQueryParameters) {
@@ -46,7 +40,7 @@ const SearchParametersForm = ({
                 return [...current, { lineNo: maxLineNo + 1 }];
             });
         }
-        setSelectedQueryRows([]);
+        setSelectedQueryRow( null );
         if (typeof handleAdd === 'function') {
             handleAdd(event);
         }
@@ -56,24 +50,19 @@ const SearchParametersForm = ({
         if (setQueryParameters) {
             setQueryParameters([{ lineNo: 1 }]);
         }
-        setSelectedQueryRows([]);
+        setSelectedQueryRow(null);
         if (typeof handleClear === 'function') {
             handleClear(event);
         }
     };
 
     const handleDeleteClick = (event) => {
-        if (setQueryParameters && selectedQueryRows.length > 0) {
-            setQueryParameters(prev => {
-                const current = Array.isArray(prev) ? prev : (Array.isArray(queryParameters) ? queryParameters : []);
-                const selectedIds = new Set(selectedQueryRows.map(r => r?.lineNo ?? r?.id ?? r));
-                return current.filter(row => {
-                    const id = row?.lineNo ?? row?.id ?? row;
-                    return !selectedIds.has(id) && !selectedQueryRows.includes(row);
-                });
-            });
-        }
-        setSelectedQueryRows([]);
+        if (setQueryParameters && selectedQueryRow ) {
+            const rowsAfterFilteringSelected = queryParameters.filter( (row) => row.lineNo !== selectedQueryRow.lineNo )
+            setQueryParameters( rowsAfterFilteringSelected );
+            }
+
+        setSelectedQueryRow( null );
         if (typeof handleDelete === 'function' && handleDelete !== noop ) {
             handleDelete(event);
         }
@@ -81,7 +70,7 @@ const SearchParametersForm = ({
 
     const handleSearch = async (event) => {
         if (event) event.preventDefault();
-        setSelectedQueryRows([]);
+        setSelectedQueryRow(null );
         try {
             const response = await postData({
                 parameters: { 'rows': queryParameters },
@@ -115,11 +104,10 @@ const SearchParametersForm = ({
                                 rows={queryParameters}
                                 setRows={setQueryParameters}
                                 setMessage={setMessage}
+                                setSelectedRow={setSelectedQueryRow}
                                 autoHeight={true}
                                 hideFooter={true}
-                                handleRowChangeCallback={handleRowChange}
-                                onSelectionChange={setSelectedQueryRows}
-                                rowSelectionModel={rowSelectionModel}
+                                // rowSelectionModel={rowSelectionModel}
                                 showCellVerticalBorder={true}
                                 showColumnVerticalBorder={true}
                                 pickListsForSelect={pickListsForSelect}
@@ -137,8 +125,7 @@ const SearchParametersForm = ({
                                         <Button
                                             type="button"
                                             variant="contained"
-                                            color="error"
-                                            disabled={handleDelete === undefined || selectedQueryRows.length === 0}
+                                            disabled={handleDelete === undefined || selectedQueryRow === null}
                                             onClick={handleDeleteClick} >
                                             Remove
                                         </Button>

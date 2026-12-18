@@ -18,7 +18,7 @@ import {postData} from "../HttpUtils.js";
 import {MaxLevelButton} from "../Buttons/MaxLevelButton.jsx";
 import {ItemExplosionButton} from "../Objects/ItemExplosionButton.jsx";
 import {BalanceProjectionButton} from "../Buttons/BalanceProjectionButton.jsx";
-import {randomId} from "../lib/randomId.js";
+import {disableIfDatabase, isDatabaseId, isIdRandom, randomId} from "../lib/randomId.js";
 
 const ItemProperties = () => {
 
@@ -93,16 +93,6 @@ const ItemProperties = () => {
 
     };
 
-    const handleComponentRowSelectionChange = (rows) => {
-        setSelectedComponentRow(rows?.[0] ?? null);
-        setMessage( null );
-    };
-
-    const showLog = (label, rows)  => {
-        console.log( label + JSON.stringify(rows) );
-        setMessage( JSON.stringify( rows, null, 2  ) );
-    }
-
     const addItemToQueryResults = () => {
         const newItem = {
             id: randomId(),
@@ -117,16 +107,19 @@ const ItemProperties = () => {
     };
 
     const deleteRowFromQueryResults = () => {
-        if ( selectedComponentRow)
-        if ( selectedComponentRow.id <= 100000) {
+        if (  isDatabaseId( selectedComponentRow.id ) ) {
             setComponents(prev => prev.map(row =>
                 row.id === selectedComponentRow.id ? {...row, crudAction: CRUD_ACTION_DELETE} : row
             ));
             setMessage( "Press 'SAVE' to complete deletion.")
             return;
         }
-        setComponents(prev => prev.filter(row => row.id !== selectedComponentRow.id));
-        setSelectedComponentRow(null);
+        if ( isIdRandom( selectedComponentRow.id ) ) {
+            setComponents(prev => prev.filter(row => row.id !== selectedComponentRow.id));
+            setSelectedComponentRow(null );
+            setMessage( null );
+        }
+        setMessage( "You have failed to select" );
     };
 
     if (queryParameters === undefined) return (<div>
@@ -136,7 +129,6 @@ const ItemProperties = () => {
         <Typography variant="h5" gutterBottom sx={{ml: 2, mt: 2}} align={"center"}>Loading Components</Typography>
     </div>);
 
-    const isAnItemSelected = Boolean(selectedComponentRow);
     if (itemPickList === undefined || itemPickList.length === 0) return "";
 
     return (
@@ -175,7 +167,7 @@ const ItemProperties = () => {
                     rows={components}
                     setRows={setComponents}
                     columns={BomComponentsDto}
-                    onSelectionChange={handleComponentRowSelectionChange}
+                    setSelectedRow={setSelectedComponentRow}
                     setMessage={setMessage}
                     pickListsForSelect={{childId: itemPickList}}
                     getRowClassName={(params) => (params.row === selectedComponentRow || (selectedComponentRow && params.row?.id !== undefined && params.row?.id === selectedComponentRow?.id)) ? 'selected-row' : ''}
@@ -185,10 +177,10 @@ const ItemProperties = () => {
                     submitButton={{'label': 'Save', 'url': bomCrudUrl}}
                     extraButtons={
                         <>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={() =>addItemToQueryResults()}>New
+                            <Button variant="outlined" onClick={() =>addItemToQueryResults()}>New
                                 Component</Button>
-                            <Button variant="outlined" sx={{mr: 1}} onClick={() => deleteRowFromQueryResults()}
-                                    disabled={!isAnItemSelected}>Delete</Button>
+                            <Button variant="outlined" onClick={() => deleteRowFromQueryResults()}
+                                    disabled={disableIfDatabase( selectedComponentRow )}>Delete</Button>
                         </>
                     }
                 />

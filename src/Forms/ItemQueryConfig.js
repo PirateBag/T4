@@ -37,6 +37,7 @@ export const ItemQueryRequestCrudInsertMetadata = [
 
 export const ItemQueryResultsMetadata  = [
     ID_VALIDATION.appendGridFieldOptions(  { 'editable': false, 'headerName': 'Id'  } ),
+    CRUD_VALIDATION.appendGridFieldOptions( { 'editable': false, 'hidden': 'true', headerName: 'Action' } ),
     DESCRIPTION_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'Description', width: 300 } ),
     COST_VALIDATION.appendGridFieldOptions( { 'editable': true, 'headerName': 'Unit Cost', width: 115 } ),
     SOURCING_VALIDATION.appendGridFieldOptions( { 'editable': true, 'headerName': 'Source', width: 100 } ),

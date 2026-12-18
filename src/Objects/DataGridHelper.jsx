@@ -2,13 +2,17 @@
 import {DataGrid } from "@mui/x-data-grid";
 import {Typography, Button, Box} from "@mui/material";
 import React from "react";
-import {CRUD_ACTION_CHANGE, CRUD_ACTION_NONE} from "../enums/crudAction.js";
-import {noop} from "../lib/noop.js";
-import {randomId} from "../lib/randomId.js";
+import {CRUD_ACTION_CHANGE, CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {enableButton, noop} from "../lib/noop.js";
 import {masterSaveChanges} from "../lib/masterSaveChanges.js";
 import ReturnButton from "../Buttons/ReturnButton.jsx";
 import {validateFieldsOfObject} from "../Metadata/ValidateRule.js";
 import {ScreenVisibilityContext} from '../ScreenVisibilityContext.js';
+import {
+    disableIfDatabase,
+    disableIfRandom,
+    randomId
+} from "../lib/randomId.js";
 
 export function DataGridHelper({
     label,
@@ -18,7 +22,8 @@ export function DataGridHelper({
     setRows,
     sx,
     initialState,
-    onSelectionChange,
+    selectedRow,
+    setSelectedRow,
     onProcessError,
     pickListsForSelect = {}, // New optional parameter
     autoHeight = false,
@@ -28,6 +33,8 @@ export function DataGridHelper({
     showColumnVerticalBorder = true,
     submitButton = undefined,
     extraButtons = null,
+    handleDelete = undefined,
+    handleCancelInsert = undefined,
     showDataGrid = true,
     setShowDataGrid = noop,
     setMessage = null,
@@ -40,7 +47,7 @@ export function DataGridHelper({
     }
 
     if ( submitButton && (setRows === undefined || typeof setRows !== 'function' ) ) {
-        throw new Error("DataGridHelper: submit buttons require ");
+        throw new Error("DataGridHelper: submit buttons require set rows");
     }
 
     const isScreenActive = React.useContext(ScreenVisibilityContext);
@@ -114,7 +121,8 @@ export function DataGridHelper({
     const handleRowSelectionChange = (model) => {
         const selectedRows = safeRows.filter(row =>
             model.ids.has(resolveRowId(row)) === (model.type === 'include'));
-        onSelectionChange(selectedRows);
+
+        setSelectedRow( selectedRows.length === 1 ? selectedRows[0] : null);
     };
 
     const defaultHandleRowChange = (newRow, oldRow) => {
@@ -168,6 +176,20 @@ export function DataGridHelper({
         console.log("Checkbox after clicking: " + showDataGrid );
     }
 
+    const deleteRow = ( ) =>{
+        if ( selectedRow === undefined) return;
+        selectedRow.crudAction = CRUD_ACTION_DELETE;
+        setMessage( 'Push Save to complete delete.');
+    }
+    const cancelInsert = () => {
+        const rowsWithoutInsert = rows.filter( (row) => row.crudAction !== CRUD_ACTION_INSERT );
+        setRows( rowsWithoutInsert );
+        const numberOfRowsRemoved = rows.length - rowsWithoutInsert.length;
+        setMessage( numberOfRowsRemoved + ' potential inserts removed' );
+    };
+
+
+
     // Construct common DataGrid props
     const gridProps = {
         columns: safeColumns,
@@ -177,8 +199,9 @@ export function DataGridHelper({
         density: "compact",
         showCellVerticalBorder,
         showColumnVerticalBorder,
-        rowSelection: typeof onSelectionChange === 'function',
-        onRowSelectionModelChange: typeof onSelectionChange === 'function' ? handleRowSelectionChange : undefined,
+        selectedRow,
+        rowSelection: typeof setSelectedRow === 'function',
+        onRowSelectionModelChange: typeof setSelectedRow === 'function' ? handleRowSelectionChange : undefined,
         getRowId: (row) => resolveRowId(row) ?? randomId(),
         hideFooter: shouldHideFooter,
         sx: {
@@ -236,6 +259,13 @@ export function DataGridHelper({
                         </Button> ) }
 
                     <ReturnButton type="button" noContainer />
+
+                    {handleDelete &&  handleDelete === enableButton &&  (
+                        <Button variant="outlined" onClick={deleteRow} disabled={disableIfDatabase( selectedRow )  }>Delete</Button>
+                    ) }
+                    {handleCancelInsert ===  enableButton && (
+                        <Button variant="outlined" onClick={cancelInsert} disabled={disableIfRandom( selectedRow )} >Cancel Insert</Button>
+                    ) }
 
                     {extraButtons}
                     {showRows && (
