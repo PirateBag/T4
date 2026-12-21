@@ -39,6 +39,7 @@ export function DataGridHelper({
     setShowDataGrid = noop,
     setMessage = null,
     showRows = true,
+    isInsertOnly = undefined,
     ...rest
 }) {
 
@@ -143,6 +144,11 @@ export function DataGridHelper({
             if (col && typeof col.reformatStringUsingRules === 'function' && typeof newRow[col.field] === 'string') {
                 updatedRow[col.field] = col.reformatStringUsingRules(newRow[col.field]);
             }
+        }
+
+        if ( isInsertOnly !== undefined && updatedRow.crudAction === CRUD_ACTION_NONE ) {
+            setMessage( 'You can only modify the columns of rows to be inserted..' );
+            return oldRow
         }
 
         if ( updatedRow.crudAction === CRUD_ACTION_NONE ) {

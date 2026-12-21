@@ -1,4 +1,4 @@
-import { CaseConversion, REQUIRED_NONE, ValidationRuleTypes} from "./ValidationRuleConstants.js";
+import { CaseConversion, ValidationRuleTypes} from "./ValidationRuleConstants.js";
 
 export { CaseConversion };
 
@@ -26,8 +26,6 @@ export class ValidationRule {
         this.defaultValue = options.defaultValue ?? null;
         this.headerName = options.header ?? options.headerName ?? options.domainName;
         this.placeholder = options.placeholder ?? this.headerName;
-        this.whenRequired = options.whenRequired ?? REQUIRED_NONE;
-
 
         if (this.type && !ValidationRuleTypes.includes(this.type) && typeof this.type !== 'function') {
             throw new Error(`Invalid validation rule type: ${this.type} for field ${this.domainName}. Must be one of: ${ValidationRuleTypes.join(', ')}`);

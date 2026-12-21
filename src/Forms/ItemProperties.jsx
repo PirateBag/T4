@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import ErrorMessage from "../ErrorMessage.jsx";
 import {Box, Button, Typography} from '@mui/material';
-import {CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
+import {CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {ScreenStack} from "../Stack.js";
 import {bomComponents, bomCrudUrl, bomWhereUsed} from "../Globals.js";
 import {
@@ -18,7 +18,8 @@ import {postData} from "../HttpUtils.js";
 import {MaxLevelButton} from "../Buttons/MaxLevelButton.jsx";
 import {ItemExplosionButton} from "../Objects/ItemExplosionButton.jsx";
 import {BalanceProjectionButton} from "../Buttons/BalanceProjectionButton.jsx";
-import {disableIfDatabase, isDatabaseId, isIdRandom, randomId} from "../lib/randomId.js";
+import {randomId} from "../lib/randomId.js";
+import {enableButton} from "../lib/noop.js";
 
 const ItemProperties = () => {
 
@@ -32,18 +33,18 @@ const ItemProperties = () => {
 
 
     // Calculate the total extended cost
-    const totalExtendedCost = components?.reduce((sum, component) => {
-        const quantity = component.quantityPer || 0;
-        const cost = component.unitCost || 0;
-        return sum + (quantity * cost);
-    }, 0) || 0;
-
-    const adjustTotalExtendedCost = ({originalCost, newRow, oldRow}) => {
-        const costAfterRemovingOldRow = originalCost - (oldRow.quantityPer * oldRow.unitCost);
-        const costAfterAddingNewRow = costAfterRemovingOldRow + (newRow.quantityPer * newRow.unitCost);
-        console.log("Adjusted total extended cost from " + originalCost + " to " + costAfterAddingNewRow);
-        return costAfterAddingNewRow;
-    }
+    // const totalExtendedCost = components?.reduce((sum, component) => {
+    //     const quantity = component.quantityPer || 0;
+    //     const cost = component.unitCost || 0;
+    //     return sum + (quantity * cost);
+    // }, 0) || 0;
+    //
+    // const adjustTotalExtendedCost = ({originalCost, newRow, oldRow}) => {
+    //     const costAfterRemovingOldRow = originalCost - (oldRow.quantityPer * oldRow.unitCost);
+    //     const costAfterAddingNewRow = costAfterRemovingOldRow + (newRow.quantityPer * newRow.unitCost);
+    //     console.log("Adjusted total extended cost from " + originalCost + " to " + costAfterAddingNewRow);
+    //     return costAfterAddingNewRow;
+    // }
 
     // Consolidate data initialization into a single useEffect
     useEffect(() => {
@@ -87,11 +88,11 @@ const ItemProperties = () => {
         }
     }, [components]);
 
-    const handleParentRowSelectChange = (rows) => {
-        setSelectedParentRow(rows?.[0] ?? null);
-        setMessage( null );
-
-    };
+    // const handleParentRowSelectChange = (rows) => {
+    //     setSelectedParentRow(rows?.[0] ?? null);
+    //     setMessage( null );
+    //
+    // };
 
     const addItemToQueryResults = () => {
         const newItem = {
@@ -106,21 +107,21 @@ const ItemProperties = () => {
         setComponents(prev => [newItem, ...(prev || [])]);
     };
 
-    const deleteRowFromQueryResults = () => {
-        if (  isDatabaseId( selectedComponentRow.id ) ) {
-            setComponents(prev => prev.map(row =>
-                row.id === selectedComponentRow.id ? {...row, crudAction: CRUD_ACTION_DELETE} : row
-            ));
-            setMessage( "Press 'SAVE' to complete deletion.")
-            return;
-        }
-        if ( isIdRandom( selectedComponentRow.id ) ) {
-            setComponents(prev => prev.filter(row => row.id !== selectedComponentRow.id));
-            setSelectedComponentRow(null );
-            setMessage( null );
-        }
-        setMessage( "You have failed to select" );
-    };
+    // const deleteRowFromQueryResults = () => {
+    //     if (  isDatabaseId( selectedComponentRow.id ) ) {
+    //         setComponents(prev => prev.map(row =>
+    //             row.id === selectedComponentRow.id ? {...row, crudAction: CRUD_ACTION_DELETE} : row
+    //         ));
+    //         setMessage( "Press 'SAVE' to complete deletion.")
+    //         return;
+    //     }
+    //     if ( isIdRandom( selectedComponentRow.id ) ) {
+    //         setComponents(prev => prev.filter(row => row.id !== selectedComponentRow.id));
+    //         setSelectedComponentRow(null );
+    //         setMessage( null );
+    //     }
+    //     setMessage( "You have failed to select" );
+    // };
 
     if (queryParameters === undefined) return (<div>
         <Typography variant="h5" gutterBottom sx={{ml: 2, mt: 2}} align={"center"}>Loading Item Master</Typography>
@@ -142,7 +143,6 @@ const ItemProperties = () => {
                 hideFooter={true}
                 setRows={setQueryParameters}
                 setMessage={setMessage}
-                onSelectionChange={handleParentRowSelectChange}
                 getRowClassName={(params) => (params.row === selectedParentRow || (selectedParentRow && params.row?.id !== undefined && params.row?.id === selectedParentRow?.id)) ? 'selected-row' : ''}
                 sx={{'& .selected-row .MuiDataGrid-cell': {backgroundColor: '#e3f2fd'}}}
                 showCellVerticalBorder={true}
@@ -167,6 +167,7 @@ const ItemProperties = () => {
                     rows={components}
                     setRows={setComponents}
                     columns={BomComponentsDto}
+                    selectedRow={selectedComponentRow}
                     setSelectedRow={setSelectedComponentRow}
                     setMessage={setMessage}
                     pickListsForSelect={{childId: itemPickList}}
@@ -175,12 +176,13 @@ const ItemProperties = () => {
                     showCellVerticalBorder={true}
                     showColumnVerticalBorder={true}
                     submitButton={{'label': 'Save', 'url': bomCrudUrl}}
+                    handleDelete={enableButton}
+                    handleCancelInsert={enableButton}
                     extraButtons={
                         <>
                             <Button variant="outlined" onClick={() =>addItemToQueryResults()}>New
                                 Component</Button>
-                            <Button variant="outlined" onClick={() => deleteRowFromQueryResults()}
-                                    disabled={disableIfDatabase( selectedComponentRow )}>Delete</Button>
+
                         </>
                     }
                 />

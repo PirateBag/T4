@@ -7,6 +7,3 @@ export const CaseConversion = {
 };
 
 export const ValidationRuleTypes = [ 'text', 'number', 'date', 'boolean', 'checkbox', 'password', 'singleSelect' ];
-
-export const REQUIRED_NONE = 'none';
-export const REQUIRED_ADD = 'add';

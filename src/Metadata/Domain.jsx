@@ -1,5 +1,5 @@
 import {ValidationRule} from './ValidateRule.js';
-import {CaseConversion, REQUIRED_ADD, REQUIRED_NONE} from "./ValidationRuleConstants.js";
+import {CaseConversion} from "./ValidationRuleConstants.js";
 
 /**
  * Validation rules for username field
@@ -16,7 +16,6 @@ export const USERNAME_VALIDATION = new ValidationRule({
     maxLengthInChars: 20,
     caseConversion: CaseConversion.NONE,
     defaultValue: 'fred',
-    whenRequired: REQUIRED_ADD,
     defaultHeader: 'User Name'
 });
 
@@ -34,7 +33,6 @@ export const PASSWORD_VALIDATION = new ValidationRule({
     maxLength: 50,
     caseConversion: CaseConversion.NONE,
     defaultValue: 'dilban',
-    whenRequired: REQUIRED_ADD,
     defaultHeader: 'Password'
 });
 
@@ -51,7 +49,6 @@ export const SUMMARYID_VALIDATION = new ValidationRule({
     minLengthInChars: 6,
     maxLengthInChars: 10,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_ADD,
     defaultHeader: 'Summary ID'
 });
 
@@ -70,7 +67,6 @@ export const ID_VALIDATION = new ValidationRule({
     minLengthInChars: 1,
     maxLengthInChars: 4,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_ADD,
     defaultHeader: 'Id'
 });
 
@@ -107,7 +103,6 @@ export const SOURCING_VALIDATION = new ValidationRule({
     minLengthInChars: 3,
     maxLengthInChars: 3,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_ADD,
     valueOptions: ['MAN', 'PUR' ],
     defaultHeader: 'Source'
 });
@@ -142,7 +137,6 @@ export const MAX_DEPTH_VALIDATION = new ValidationRule({
     minLengthInChars: 1,
     maxLengthInChars: 3,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_ADD,
     // defaultValue: 0,
     defaultHeader: 'Depth'
 });
@@ -170,7 +164,6 @@ export const QUANTITY_VALIDATION = new ValidationRule({
     minLengthInChars: 1,
     maxLengthInChars: 8,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_ADD,
     // defaultValue: 0.0,
     defaultHeader: 'Quantity Per Volume'
 });
@@ -181,7 +174,7 @@ export const TEXT_VALIDATION = new ValidationRule({
     minLengthInChars: 0,
     maxLengthInChars: 100,
     caseConversion: CaseConversion.NONE,
-    whenRequired: REQUIRED_NONE,
+
     defaultValue: " ",
     defaultHeader: ' '
 });
@@ -192,7 +185,7 @@ export const CRUD_VALIDATION = new ValidationRule({
     minLengthInChars: 6,
     maxLengthInChars: 6,
     caseConversion: CaseConversion.UPPERCASE,
-    whenRequired: REQUIRED_NONE,
+
     defaultValue: " ",
     defaultHeader: ' ',
     editable: false
@@ -204,7 +197,6 @@ export const DATE_VALIDATION = new ValidationRule({
     minLengthInChars: 9,
     maxLengthInChars: 10,
     caseConversion: CaseConversion.UPPERCASE,
-    whenRequired: REQUIRED_NONE,
     defaultValue: " ",
     defaultHeader: ' ',
     editable: false
@@ -213,7 +205,6 @@ export const DATE_VALIDATION = new ValidationRule({
 export const CHECKBOX_VALIDATION = new ValidationRule({
     domainName: 'checkbox',
     type: 'checkbox',
-    whenRequired: REQUIRED_NONE,
     defaultValue: true,
     defaultHeader: 'Checkbox'
 });
@@ -224,7 +215,6 @@ export const ORDER_STATE_VALIDATION  = new ValidationRule({
     minLengthInChars: 4,
     maxLengthInChars: 6,
     caseConversion: CaseConversion.UPPER,
-    whenRequired: REQUIRED_ADD,
     valueOptions: ['PLANNED', 'OPEN', 'CLOSED'],
     defaultHeader: 'Order State'
 });
@@ -235,7 +225,6 @@ export const ORDER_TYPE_VALIDATION = new ValidationRule({
     minLengthInChars: 2,
     maxLengthInChars: 6,
     caseConversion: CaseConversion.UPPER,
-    whenRequired: REQUIRED_ADD,
     valueOptions: ['PO', 'MODET', 'MOHEAD', 'NA' ],
     defaultHeader: 'Order State'
 });
@@ -246,7 +235,6 @@ export const ADJUSTMENT_TYPE_VALIDATION = new ValidationRule({
     minLengthInChars: 4,
     maxLengthInChars: 6,
     caseConversion: CaseConversion.UPPER,
-    whenRequired: REQUIRED_ADD,
     valueOptions: ['ITEM', 'XFER' ],
     defaultHeader: 'Adjustment Type'
 });
