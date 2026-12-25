@@ -1,8 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Box, Button} from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {ScreenStack} from "../Stack.js";
 import {
+    adjustmentCrudUrl,
     orderLineItemCrudUrl, orderLineItemQueryUrl
 } from "../Globals.js";
 import DataGridHelper from "../Objects/DataGridHelper.jsx";
@@ -17,7 +18,7 @@ import {postData} from "../HttpUtils.js";
 import {CRUD_ACTION_CHANGE, CRUD_ACTION_DELETE, CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
 import {itemPickListLoader } from "../Objects/ItemPickListService.js";
 import SearchParametersForm from "../Objects/SearchParametersForm.jsx";
-import {noop} from "../lib/noop.js";
+import {enableButton, noop} from "../lib/noop.js";
 import {formatDate} from "../lib/dates.js";
 import ErrorMessage from "../ErrorMessage.jsx";
 import {ClearOrdersButton} from "../Buttons/ClearOrdersButton.jsx";
@@ -25,6 +26,7 @@ import {extractMessageFromResponse} from "../lib/extractMessageFromResponse.js";
 import {minimumRandomId, randomId} from "../lib/randomId.js";
 import {OrderAdjustmentButton} from "../Buttons/OrderAdjustmentButton.jsx";
 import {objectToStringOrder} from "../lib/ObjectToString.js";
+import {XFER} from "../enums/adjustmentType.js";
 
 const OrderMaster = () => {
 
@@ -35,36 +37,9 @@ const OrderMaster = () => {
     const [selectedParentOrder, setSelectedParentOrder] = useState(null);
     const [itemPickList, setItemPickList] = useState([]);
     const [showInputsToOrder, setShowInputsToOrder] = useState(true);
+    const selectedParentId = useRef(null);
+    const componentRequestId = useRef(0);
 
-    /*
-    const afterQueryPostedCallback = (response) => {
-        console.log("afterQueryCallback received:", response.status);
-        if (response.status === 200) {
-            setMessage("Success, retrieved " + response.data.data.length + " rows");
-            const results = response.data.data;
-            const resultsWithMetadata = results.map((row) => ({
-                ...row,
-                delete: false,
-                crudAction: CRUD_ACTION_NONE,
-            }));
-
-            setOrderParentQueryResults(resultsWithMetadata);
-        } else {
-            setMessage("Error");
-        }
-    }
-*/
-    // function mapItemQueryToOliQueryParameters( rowsOfItem ) {
-    //     if ( rowOfItem.id === undefined ) {
-    //         return newEmptyQueryConstant
-    //     }
-    //
-    //     let oliQueryParameters = { 'itemId' : rowOfItem.id };
-    //     oliQueryParameters.orderType = sourceAndOrderTypeMap[ rowOfItem.sourcing ];
-    //     oliQueryParameters.orderState = ORDER_STATE_OPEN;
-    //
-    //     return oliQueryParameters;
-    // }
 
     function mapItemToOrderQueryParameters( items ) {
         if (!Array.isArray( items)) {
@@ -143,8 +118,7 @@ const OrderMaster = () => {
         if ( selectedParentOrder.id > minimumRandomId ) {
             setOrderParentQueryResults(orderParentQueryResults.filter(row => row.id !== selectedParentOrder.id));
             setMessage( "Cancelling deletion of order " + objectToStringOrder( selectedParentOrder  ) )
-            setSelectedParentOrder(null);
-            setOrderComponentQueryResults([]);
+            handleParentSelection(null);
             return;
         }
 
@@ -155,8 +129,7 @@ const OrderMaster = () => {
         console.log( "Identified order for deletion:", selectedParentOrder);
         const response = await masterSaveChanges(updatedOrders, setMessage, setOrderParentQueryResults);
         if (response && response.status === 200) {
-            setSelectedParentOrder(null);
-            setOrderComponentQueryResults([]);
+            handleParentSelection(null);
         }
     };
 
@@ -196,42 +169,35 @@ const OrderMaster = () => {
         setOrderComponentQueryResults(prev => [newComponent, ...prev]);
     };
 
-    function handleProcessRowUpdate( newRow, oldRow ) {
-        if ( newRow === undefined || oldRow === undefined ) {
-            console.log("Invalid row data provided for handleProcessRowUpdate");
-            return oldRow;
-        }
-
-        if (newRow.crudAction === oldRow.crudAction || newRow.crudAction === undefined) {
-            if (newRow.crudAction !== CRUD_ACTION_DELETE && newRow.crudAction !== CRUD_ACTION_INSERT) {
-                newRow.crudAction = CRUD_ACTION_CHANGE;
-            }
-        }
-
-        setOrderParentQueryResults(prev => prev.map(row => row.id === newRow.id ? newRow : row));
-        console.log("Row state updated for ID: " + newRow.id + " " + newRow.delete + ' ' + newRow.crudAction );
-        return newRow;
-    }
 
     const refreshComponentList = async (parentOrder) => {
+        const requestId = ++componentRequestId.current;
+        setOrderComponentQueryResults([]);
         if (!parentOrder) {
-            setOrderComponentQueryResults([]);
             return;
         }
-        console.log("Refreshing components for Parent " + parentOrder.id);
-        const componentQueryParameters = { rows: [ {'parentOliId': parentOrder.id } ] };
-        const allQueryResultsFromPromiseButShouldOnlyBeOne = await Promise.all([postData( {'parameters' : componentQueryParameters,
-            'url' : orderLineItemQueryUrl })] );
-        const results = allQueryResultsFromPromiseButShouldOnlyBeOne[0].data?.data || [];
-        results.forEach(row => row.crudAction = CRUD_ACTION_NONE);
-        setOrderComponentQueryResults( results )
+        try {
+            console.log("Refreshing components for Parent " + parentOrder.id);
+            const componentQueryParameters = { rows: [ {'parentOliId': parentOrder.id } ] };
+            const allQueryResultsFromPromiseButShouldOnlyBeOne = await Promise.all([postData( {'parameters' : componentQueryParameters,
+                'url' : orderLineItemQueryUrl })] );
+            if (requestId !== componentRequestId.current) return;
+            const results = allQueryResultsFromPromiseButShouldOnlyBeOne[0].data?.data || [];
+            results.forEach(row => row.crudAction = CRUD_ACTION_NONE);
+            setOrderComponentQueryResults( results )
+        } catch (error) {
+            if (requestId === componentRequestId.current) setMessage("Error loading components");
+        }
     }
 
-    const handleParentRowSelectionChange = async ( row ) => {
-            const selected = row[0];
-            setSelectedParentOrder(selected || null);
-            await refreshComponentList(selected);
+    const handleParentSelection = (row) => {
+        setSelectedParentOrder(row);
+        const id = row?.id ?? null;
+        if (id !== selectedParentId.current) {
+            selectedParentId.current = id;
+            refreshComponentList(row);
         }
+    };
 
     const handleComponentSelectionChange = ( row ) => {
         const selected = row[0];
@@ -286,123 +252,115 @@ const OrderMaster = () => {
         }
 
     }
-/*
-    const saveChildThenParentResults =  async () => {
-        setMessage("");
-        let success = true;
 
-        if ( orderComponentQueryResults instanceof Array  && orderComponentQueryResults.some(row => row.crudAction !== CRUD_ACTION_NONE)) {
-            const response = await masterSaveChanges( orderComponentQueryResults, setMessage, setOrderComponentQueryResults  );
-            if (!response || response.status !== 200) {
-                success = false;
+    const handleRowChangeCallback = async ({setMessage, oldRow, updatedRow}) => {
+        if (oldRow.quantityAssigned !== updatedRow.quantityAssigned) {
+            setMessage("Quantity assigned changed from " + oldRow.quantityAssigned + " to " + updatedRow.quantityAssigned);
+
+            const adjustmentForOrder = {
+                id: 0,
+                amount: updatedRow.quantityAssigned - oldRow.quantityAssigned,
+                itemId: updatedRow.itemId,
+                orderId: updatedRow.id,
+                effectiveDate: formatDate(new Date()),
+                adjustmentType: XFER,
+                orderType: updatedRow.orderType,
+                crudAction: CRUD_ACTION_INSERT
             }
-        }
 
-        if (success && orderParentQueryResults.some(row => row.crudAction !== CRUD_ACTION_NONE)) {
-            const response = await masterSaveChanges( orderParentQueryResults, setMessage, setOrderParentQueryResults );
-            if (!response || response.status !== 200) {
-                success = false;
-            }
-        }
+            const objectToTransmit = {'rows': [adjustmentForOrder]};
 
-        if (success) {
-            const objectToBeTransmitted  =  { 'rows': queryParameters }
-            const response = await postData({'parameters': objectToBeTransmitted, 'url': orderLineItemQueryUrl});
-            afterQueryPostedCallback(response);
-            if (selectedParentOrder) {
-                await refreshComponentList(selectedParentOrder);
+            const allQueryResultsButShouldOnlyBeOne = await Promise.all([postData({
+                'parameters': objectToTransmit,
+                'url': adjustmentCrudUrl
+            })]);
+
+            if (allQueryResultsButShouldOnlyBeOne[0].status === 200) {
+                setMessage("Updated order and created adjustment");
+                refreshComponentList(selectedParentOrder);
             } else {
-                setOrderComponentQueryResults([]);
+                setMessage(extractMessageFromResponse(allQueryResultsButShouldOnlyBeOne[0]));
             }
         }
     }
 
- */
-    const showLog = (label, rows)  => {
-        console.log( label + JSON.stringify(rows) );
-        setMessage( JSON.stringify( rows, null, 2  ) );
-    }
+        return (
+            <div>
+                <ErrorMessage message={message}/><br/>
 
-    return (
-        <div>
-            <ErrorMessage message={message}/><br/>
-
-            <SearchParametersForm
-                searchUrl={orderLineItemQueryUrl}
-                setMessage={setMessage}
-                queryParameters={queryParameters}
-                setQueryParameters={setQueryParameters}
-                columns={OrderQueryRequestEditableMetadata}
-                label="Order Query Parameters"
-                rowsOfQueryResults={orderParentQueryResults}
-                setRowsOfQueryResults={setOrderParentQueryResults}
-                pickListsForSelect = {{ 'itemId' : itemPickList}}
-                handleAdd={noop}
-                handleDelete={noop}
-                handleClear={noop}
-            />
-
-            <ClearOrdersButton/>
-
-            <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
-
-            <Box sx={{width: '100%', mb: 10}}>
-
-                <DataGridHelper label="Order Query Results"
-                                rows={orderParentQueryResults}
-                                columns={OrderLineItemResultsEditableMetaData}
-                                setRows={setOrderParentQueryResults}
-                                setMessage={setMessage}
-                                onSelectionChange={handleParentRowSelectionChange}
-                                handleRowChangeCallback={handleProcessRowUpdate}
-                                submitButton={{'label': 'Save', 'url': orderLineItemCrudUrl}}
-                                pickListsForSelect={{ itemId: itemPickList }}
-                                autoHeight={true}
-                                extraButtons={
-                                    <>
-                                        <Button variant="outlined" sx={{mr: 1}} onClick={() => showLog( "Order Headers: ", orderParentQueryResults )}
-                                    >Log</Button>
-                                    </>
-                                }
+                <SearchParametersForm
+                    searchUrl={orderLineItemQueryUrl}
+                    setMessage={setMessage}
+                    queryParameters={queryParameters}
+                    setQueryParameters={setQueryParameters}
+                    columns={OrderQueryRequestEditableMetadata}
+                    label="Order Query Parameters"
+                    rowsOfQueryResults={orderParentQueryResults}
+                    setRowsOfQueryResults={setOrderParentQueryResults}
+                    pickListsForSelect={{'itemId': itemPickList}}
+                    handleAdd={noop}
+                    handleDelete={noop}
+                    handleClear={noop}
                 />
 
-                <Grid container sx={{mt: 1}}>
-                    <Grid container sx={{mt: 2}} size={{xs: 12}}>
-                        <Button variant="outlined" sx={{ mr: 1 }} onClick={addOrder}>Add New</Button>
-                        <Button variant="outlined" sx={{ mr: 1 }} onClick={deleteOrder} disabled={!selectedParentOrder}>Delete</Button>
-                        <OrderAdjustmentButton parameters={selectedParentOrder} messageSetter={setMessage} />
-                    </Grid>
+                <ClearOrdersButton/>
+
+                <hr style={{margin: "20px 0", borderTop: "1px solid #ccc"}}/>
+
+                <Box sx={{width: '100%', mb: 10}}>
+
+                    <DataGridHelper label="Order Query Results"
+                                    rows={orderParentQueryResults}
+                                    setRows={setOrderParentQueryResults}
+                                    setMessage={setMessage}
+                                    columns={OrderLineItemResultsEditableMetaData}
+                                    selectedRow={selectedParentOrder}
+                                    setSelectedRow={handleParentSelection}
+                                    getRowClassName={(params) => params.row === selectedParentOrder ? 'selected-row' : ''}
+                                    submitButton={{'label': 'Save', 'url': orderLineItemCrudUrl}}
+                                    pickListsForSelect={{itemId: itemPickList}}
+                                    showRows={enableButton}
+                                    autoHeight={true}
+                                    handleRowChangeCallback={handleRowChangeCallback}
+                                    extraButtons={
+                                        <>
+                                            <Button variant="outlined" sx={{mr: 1}} onClick={addOrder}>Add New</Button>
+                                            <Button variant="outlined" sx={{mr: 1}} onClick={deleteOrder}
+                                                    disabled={!selectedParentOrder}>Delete</Button>
+                                            <OrderAdjustmentButton parameters={selectedParentOrder}
+                                                                   messageSetter={setMessage}/>
+                                        </>
+                                    }
+                    />
+
+                </Box>
+
+
+                <hr style={{margin: "10px 0", borderTop: "1px solid #ccc"}}/>
+                <Box sx={{minHeight: 400, width: '100%', mb: 10}}>
+                    <DataGridHelper label="Inputs to order:"
+                                    rows={orderComponentQueryResults}
+                                    columns={OrderLineItemComponentResultsMetaData}
+                                    onSelectionChange={handleComponentSelectionChange}
+                                    handleRowChangeCallback={handleComponentRowUpdate}
+                                    pickListsForSelect={{itemId: itemPickList}}
+                                    autoHeight={true}
+                                    showDataGrid={showInputsToOrder}
+                                    setShowDataGrid={setShowInputsToOrder}
+                    />
+                </Box>
+                <Grid container sx={{mb: 2, ml: 2}}>
+                    <Button
+                        variant="outlined"
+                        onClick={addComponent}
+                        disabled={!selectedParentOrder}
+                    >
+                        Add Component
+                    </Button>
                 </Grid>
 
-            </Box>
-
-
-
-                    <hr style={{margin: "10px 0", borderTop: "1px solid #ccc"}}/>
-                    <Box sx={{minHeight: 400, width: '100%', mb: 10}}>
-                        <DataGridHelper label="Inputs to order:"
-                                        rows={orderComponentQueryResults}
-                                        columns={OrderLineItemComponentResultsMetaData}
-                                        onSelectionChange={handleComponentSelectionChange}
-                                        handleRowChangeCallback={handleComponentRowUpdate}
-                                        pickListsForSelect={{ itemId: itemPickList }}
-                                        autoHeight={true}
-                                        showDataGrid={showInputsToOrder}
-                                        setShowDataGrid={setShowInputsToOrder}
-                        />
-                    </Box>
-                    <Grid container sx={{ mb: 2, ml: 2 }}>
-                        <Button
-                            variant="outlined"
-                            onClick={addComponent}
-                            disabled={!selectedParentOrder}
-                        >
-                            Add Component
-                        </Button>
-                    </Grid>
-
-        </div>
-    );
-};
+            </div>
+        );
+    };
 
 export default OrderMaster;

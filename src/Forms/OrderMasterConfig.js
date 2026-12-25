@@ -1,5 +1,4 @@
 import {
-    CHECKBOX_VALIDATION,
     DATE_VALIDATION,
     ID_VALIDATION, ORDER_STATE_VALIDATION,
     ORDER_TYPE_VALIDATION, QUANTITY_VALIDATION
@@ -25,10 +24,10 @@ export const OrderLineItemResultsEditableMetaData = [
     ID_VALIDATION.appendGridFieldOptions( { 'headerName' : 'Order', 'width' : 100, 'field' : 'id', 'clickable' : true  } ),
     ID_VALIDATION.appendGridFieldOptions( { 'editable': true , 'headerName' : 'Item', 'width' : 200, 'field' : 'itemId', 'useSelect': true   } ),
     QUANTITY_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'Ordered', 'field' : 'quantityOrdered', 'width' : 120 } ),
-    QUANTITY_VALIDATION.appendGridFieldOptions({ 'editable': false, 'headerName': 'Assigned', 'field' : 'quantityAssigned', 'width' : 120 } ),
+    QUANTITY_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'Assigned', 'field' : 'quantityAssigned', 'width' : 120 } ),
     DATE_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'Start Date', 'field' : 'startDate', 'width' : 130 } ),
     DATE_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'Complete Date', 'field' : 'completeDate', width : 145} ),
-    ID_VALIDATION.appendGridFieldOptions( { 'field' : 'parentOliId', 'headerName': 'Parent Order', width : 130 } ),
+    ID_VALIDATION.appendGridFieldOptions( { 'field' : 'parentOliId', 'headerName': 'Parent Order', 'minValue' : 0, width : 130 } ),
     ORDER_STATE_VALIDATION.appendGridFieldOptions({ 'editable': true, 'headerName': 'State', 'field' : 'orderState'} ),
     ORDER_TYPE_VALIDATION.appendGridFieldOptions({  'headerName': 'Type', 'field' : 'orderType' } )
 ];

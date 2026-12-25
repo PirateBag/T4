@@ -14,11 +14,12 @@ import {
     randomId
 } from "../lib/randomId.js";
 
+export const SEARCH_BUTTON_LABEL = 'Search';
 export function DataGridHelper({
     label,
     rows,
     columns,
-    handleRowChangeCallback,
+    handleRowChangeCallback = null,
     setRows,
     sx,
     initialState,
@@ -79,7 +80,7 @@ export function DataGridHelper({
     const handleSubmit = async (event) => {
         if (event) event.preventDefault();
 
-        if ( submitButton.searchPanel === undefined ) {
+        if ( submitButton.label !== SEARCH_BUTTON_LABEL ) {
             setMessage('Validating inputs');
 
             const messages = [];
@@ -150,6 +151,9 @@ export function DataGridHelper({
             setMessage( 'You can only modify the columns of rows to be inserted..' );
             return oldRow
         }
+
+        if ( handleRowChangeCallback !== null && !handleRowChangeCallback( {setMessage, oldRow, updatedRow} ) )
+            return oldRow;
 
         if ( updatedRow.crudAction === CRUD_ACTION_NONE ) {
             updatedRow.crudAction = CRUD_ACTION_CHANGE;
@@ -230,7 +234,7 @@ export function DataGridHelper({
         pageSizeOptions: [10, 25, 50],
         sortingMode: "client",
         filterMode: "client",
-        processRowUpdate: handleRowChangeCallback || defaultHandleRowChange,
+        processRowUpdate: defaultHandleRowChange,
         onProcessRowUpdateError: onProcessError || ((error) => console.error('DataGridHelper: Error in processRowUpdate:', error)),
         slotProps: {
             footer: {

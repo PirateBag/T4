@@ -21,7 +21,7 @@ import {SPF_ITEM} from "../enums/screenParameterFormats.js";
 import {randomId} from "../lib/randomId.js";
 
 const ItemQuery = () => {
-    const [queryParameters, setQueryParameters] = useState([{lineNo: 1, description : "blue" }]);
+    const [queryParameters, setQueryParameters] = useState([{lineNo: 1, description : "wagon" }]);
 
 
     const [message, setMessage] = useState("");

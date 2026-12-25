@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Button} from '@mui/material';
-import DataGridHelper from "./DataGridHelper.jsx";
+import DataGridHelper, {SEARCH_BUTTON_LABEL} from "./DataGridHelper.jsx";
 import {postData} from "../HttpUtils.js";
 import {noop} from "../lib/noop.js";
 
@@ -111,7 +111,7 @@ const SearchParametersForm = ({
                                 showCellVerticalBorder={true}
                                 showColumnVerticalBorder={true}
                                 pickListsForSelect={pickListsForSelect}
-                                submitButton={{'label': 'Search', 'url': searchUrl,
+                                submitButton={{'label': SEARCH_BUTTON_LABEL, 'url': searchUrl,
                                     'searchPanel': setRowsOfQueryResults  }}
                                 extraButtons={
                                     <>

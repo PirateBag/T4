@@ -6,7 +6,7 @@ import ErrorMessage from "../ErrorMessage.jsx";
 import {AdjustmentAddMetadata, AdjustmentQueryMetadata, AdjustmentRowMetadata} from "./Adjustment.js";
 import {
     adjustmentCrudUrl,
-    adjustmentQueryUrl
+    adjustmentQueryUrl, orderLineItemQueryUrl
 } from "../Globals.js";
 import {loadItemPickListAll} from "../Objects/ItemPickListService.js";
 import {CRUD_ACTION_INSERT, CRUD_ACTION_NONE} from "../enums/crudAction.js";
@@ -16,18 +16,17 @@ import {postData} from "../HttpUtils.js";
 import {enableButton, noop} from "../lib/noop.js";
 import {SPF_NONE, SPF_ORDER_LINE} from '../enums/screenParameterFormats.js';
 import {randomId} from "../lib/randomId.js";
-import {ITEM} from "../enums/adjustmentType.js";
+import {ITEM, XFER} from "../enums/adjustmentType.js";
 import {ORDER_TYPE_NA} from "../enums/orderType.js";
 
 const Adjustment = () => {
-
-
     const [message, setMessage] = useState("");
     const [queryParameters, setQueryParameters] = useState([{lineNo: 1}]);
     const [rowsOfQueryResults, setRowsOfQueryResults] = useState([]);
     const [selectedQueryRow, setSelectedQueryRow] = useState(null);
     const [itemPickList, setItemPickList] = useState( [] );
     const [adjustmentsToAdd, setAdjustmentsToAdd] = useState([]);
+    const [associatedOrder, setAssociatedOrder] = useState(null);
 
     // Prototype local function to allow coding default values for new adjustment rows
     const getDefaultAdjustmentValues = (lineNo = 1, base = selectedQueryRow) => {
@@ -71,6 +70,25 @@ const Adjustment = () => {
             };
         setRowsOfQueryResults( prev => [getAdjustmentValuesItem, ...prev ] );
     };
+    const addAdjustmentToQueryResultsOrder = ( ) => {
+        if ( queryParameters.length === 0 || queryParameters[0].orderId === undefined ){
+            setMessage( "Please change Adjustment Query Parameters to include an Order ID");
+        }
+        const getAdjustmentValuesOrder =
+            {
+                lineNo: getMaxLineNo( rowsOfQueryResults ),
+                id: randomId(),
+                amount: queryParameters[ 0 ].amount,
+                itemId: queryParameters[ 0 ].itemId,
+                orderId: queryParameters[ 0 ].orderId,
+                effectiveDate: formatDate(new Date()),
+                adjustmentType: XFER,
+                orderType: queryParameters[ 0 ].orderType,
+                crudAction: CRUD_ACTION_INSERT
+            };
+        setRowsOfQueryResults( prev => [getAdjustmentValuesOrder, ...prev ] );
+    };
+
 
 
     const handleAddAdjustment = () => {
@@ -107,8 +125,7 @@ const Adjustment = () => {
         if (!Array.isArray(rowsOfOrders)) {
             return [];
         }
-
-        return rowsOfOrders.map((order, index) => ({
+        const parametersForfQuery =  rowsOfOrders.map((order, index) => ({
             lineNo: index + 1,
             amount: 0,
             orderId : order.id,
@@ -116,6 +133,8 @@ const Adjustment = () => {
             orderType: order.orderType,
             crudAction: CRUD_ACTION_NONE
         }));
+
+        return parametersForfQuery;
     }
 
 
@@ -152,11 +171,17 @@ const Adjustment = () => {
                                 format: ScreenStack.stackTop().parameterFormat  } );
 
                         setQueryParameters( queryParametersForOpeningScreen );
-                        const objectToBeTransmitted = { 'rows' : queryParametersForOpeningScreen }
-                        const allQueryResultsButShouldOnlyBeOne =
-                            await Promise.all(  [postData( {'parameters' : objectToBeTransmitted, 'url' : adjustmentQueryUrl}) ] );
+                        const adjstumentToBeTransmitted = { 'rows' : queryParametersForOpeningScreen }
 
-                        const results = allQueryResultsButShouldOnlyBeOne[0].data?.data || [];
+                        const orderToBeTransmitted = { 'rows' : [{ 'orderId' : queryParametersForOpeningScreen[0].orderId } ] }
+
+                        const responses =
+                            await Promise.all(
+                                [postData( {'parameters' : adjstumentToBeTransmitted, 'url' : adjustmentQueryUrl}),
+                                        postData( {'parameters' : orderToBeTransmitted, 'url' : orderLineItemQueryUrl})]);
+
+                        const results = responses[0].data?.data || [];
+                        setAssociatedOrder( responses[1].data?.data || [] );
                         results.forEach(row => row.crudAction = CRUD_ACTION_NONE);
                         setRowsOfQueryResults( results )
                     }
@@ -215,6 +240,7 @@ const Adjustment = () => {
                                 extraButtons={
                                     <>
                                         <Button variant="outlined" onClick={addAdjustmentToQueryResultsItem}>New Adjustment:Item</Button>
+                                        <Button variant="outlined" onClick={addAdjustmentToQueryResultsOrder}>New Adjustment:Order</Button>
                                         {/*<Button variant="outlined" onClick={() => transitionToItemPropertiesChange()} disabled={!selectedRow}>Properties</Button>*/}
                                         {/*<Button variant="outlined" onClick={transitionToOrders} disabled={!selectedRow}>Orders</Button>*/}
                                         {/*<Button variant="outlined" onClick={transitionToAdjustment} disabled={!selectedRow}>Adjustment</Button>*/}
